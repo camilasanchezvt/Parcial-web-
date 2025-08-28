@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Parcial disenio web</title>
+    <link
+      rel="stylesheet"
+      href="https://code.jquery.com/ui/1.11.1/themes/smoothness/jquery-ui.css"
+    />
+    <script src="https://code.jquery.com/jquery-1.12.4.js"></script> 
+    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+  </head>
+
+  <body>
+    <table style="border: 1px solid">
+    </table>
+    <div id="popUp" title="Album de fotos" style="overflow-x: hidden">
+
+      <table>
+        <tr>
+          <td>AlbumId:</td>
+          <td><input type="text" id="albumId" /></td>
+        </tr>
+        <tr>
+          <td>ID:</td>
+          <td><input type="text" id="id" /></td>
+        </tr>
+        <tr>
+          <td>Titulo:</td>
+          <td><input type="text" id="title" /></td>
+        </tr>
+        <tr>
+          <td>Miniatura:</td>
+          <td><input type="text" id="thumbnailUrl" /></td>
+        </tr>
+      </table>
+    </div>
+
+    <script>
+      const url = "https://jsonplaceholder.typicode.com/photos";
+      let currentObject = null; 
+
+      window.onload = function () {
+        loadObjects();
+        $("#popUp").dialog({
+          autoOpen: false,
+          modal: true,
+          width: 400,
+          buttons: {
+            Guardar: function () {
+              if (currentObject) {
+                updateObject();
+              } else {
+                saveObject();
+              }
+            },
+            Cancelar: function () {
+              $(this).dialog("close");
+            },
+          },
+        });
+      };
+
+      function loadObjects() {
+        fetch(url)
+          .then((response) => response.json())
+          .then((data) => {
+            displayData(data);
+          })
+          .catch((error) => console.error("Error al cargar:", error));
+      }
+
+      function addObject(newObject) {
+        return fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(newObject),
+        })
+          .then((response) => response.json())
+          .then((data) => data)
+          .catch((error) => console.error("Error al agregar:", error));
+      }
+
+      function removeObject(id) {
+        return fetch(`${url}/${id}`, {
+          method: "DELETE",
+        })
+          .then((response) => {
+            if (response.ok) {
+              return { id: id };
+            }
+            throw new Error("Error en DELETE");
+          })
+          .catch((error) => console.error("Error al eliminar:", error));
+      }
+
+      function modifyObject(id, updatedObject) {
+        return fetch(`${url}/${id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(updatedObject),
+        })
+          .then((response) => response.json())
+          .then((data) => data)
+          .catch((error) => console.error("Error al modificar:", error));
+      }
+
+      function saveObject() {
+        const newObject = {
+          albumId: $("#albumId").val(),
+          id: $("#id").val(),
+          title: $("#title").val(),
+          thumbnailUrl: $("#thumbnailUrl").val()
+        };
+        addObject(newObject).then(() => {
+          $("#popUp").dialog("close");
+          loadObjects(); 
+        });
+      }
+
+      function deleteObject(id) {
+        if (confirm("¿Seguro que quieres eliminar?")) {
+          removeObject(id).then(() => {
+            loadObjects(); 
+          });
+        }
+      }
+     
+      function updateObject() {
+        const updatedObject = {
+          id: currentObject.id,
+          albumId: $("#albumId").val(),       
+          title: $("#title").val(),
+          thumbnailUrl: $("#thumbnailUrl").val()
+        };
+        modifyObject(currentObject.id, updatedObject).then(() => {
+          $("#popUp").dialog("close");
+          currentObject = null;
+          loadObjects(); 
+        });
+      }
+
+      function displayData(data) {
+        const table = $("table:first"); 
+        table.empty(); 
+        table.append(`
+          <thead>
+            <tr>
+              <th>Album Id</th>
+              <th>Id</th>
+              <th>Titulo</th>
+              <th>Miniatura</th> 
+              <th>Acciones</th>   
+            </tr>
+          </thead>
+          <tbody></tbody>
+        `);
+        data.forEach((user) => {
+          table.find("tbody").append(`
+            <tr>
+              <td>${user.albumId}</td>
+              <td>${user.id}</td>
+              <td>${user.title}</td>
+              <td><img src="${user.thumbnailUrl}" alt="thumb"></td> 
+              <td>
+                <button onclick="editUser(${user.id})">Editar</button>
+                <button onclick="deleteObject(${user.id})">Eliminar</button>
+              </td>
+            </tr>
+          `);
+        });
+
+        if ($("#addButton").length === 0) {
+          table.after('<button id="addButton">Agregar Nuevo</button>');
+          $("#addButton").click(openPopupForAdd);
+        }
+      }
+
+      function openPopupForAdd() {
+        currentObject = null;
+        $("#albumId").val("");
+        $("#id").val("");
+        $("#title").val("");
+        $("#thumbnailUrl").val(""); 
+        $("#popUp").dialog("open");
+      }
+
+      function editUser(id) {
+        fetch(`${url}/${id}`)
+          .then((response) => response.json())
+          .then((user) => {
+            currentObject = user;
+            $("#albumId").val(user.albumId);
+            $("#id").val(user.id);
+            $("#title").val(user.title);
+            $("#thumbnailUrl").val(user.thumbnailUrl); 
+            $("#popUp").dialog("open");
+          });
+      }
+    </script>
+  </body>
+</html>
